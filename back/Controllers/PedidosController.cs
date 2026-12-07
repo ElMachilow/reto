@@ -1,10 +1,12 @@
 using Back.Application.DTOs.Pedidos;
 using Back.Application.Interfaces;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Back.Controllers;
 
 [ApiController]
+[Authorize]
 [Route("api/pedidos")]
 public sealed class PedidosController(IPedidoService service) : ControllerBase
 {

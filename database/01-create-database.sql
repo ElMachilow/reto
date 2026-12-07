@@ -10,13 +10,17 @@ GO
 USE RetoPedidosDb;
 GO
 
-CREATE TABLE Pedidos (
-    Id INT IDENTITY PRIMARY KEY,
-    NumeroPedido VARCHAR(50) NOT NULL UNIQUE,
-    Cliente VARCHAR(150) NOT NULL,
-    Fecha DATETIME NOT NULL,
-    Total DECIMAL(10,2) NOT NULL,
-    Estado VARCHAR(50) NOT NULL,
-    Eliminado BIT NOT NULL
-        CONSTRAINT DF_Pedidos_Eliminado DEFAULT (0)
-);
+IF OBJECT_ID('dbo.Pedidos', 'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.Pedidos (
+        Id INT IDENTITY PRIMARY KEY,
+        NumeroPedido VARCHAR(50) NOT NULL UNIQUE,
+        Cliente VARCHAR(150) NOT NULL,
+        Fecha DATETIME NOT NULL,
+        Total DECIMAL(10,2) NOT NULL,
+        Estado VARCHAR(50) NOT NULL,
+        Eliminado BIT NOT NULL
+            CONSTRAINT DF_Pedidos_Eliminado DEFAULT (0)
+    );
+END;
+GO

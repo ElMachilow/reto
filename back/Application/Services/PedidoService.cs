@@ -2,16 +2,20 @@ using Back.Application.DTOs.Pedidos;
 using Back.Application.Exceptions;
 using Back.Application.Interfaces;
 using Back.Domain.Entities;
+using Back.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
 namespace Back.Application.Services;
 
-public sealed class PedidoService(IPedidoRepository repository) : IPedidoService
+public sealed class PedidoService(AppDbContext context) : IPedidoService
 {
     public async Task<IReadOnlyList<PedidoResponse>> ObtenerTodosAsync(
         CancellationToken cancellationToken)
     {
-        var pedidos = await repository.ObtenerTodosAsync(cancellationToken);
+        var pedidos = await context.Pedidos
+            .AsNoTracking()
+            .OrderByDescending(x => x.Fecha)
+            .ToListAsync(cancellationToken);
         return pedidos.Select(Mapear).ToList();
     }
 
@@ -30,7 +34,7 @@ public sealed class PedidoService(IPedidoRepository repository) : IPedidoService
         var numero = Normalizar(request.NumeroPedido);
         Validar(request.Total, numero, request.Cliente, request.Estado);
 
-        if (await repository.ExisteNumeroAsync(numero, null, cancellationToken))
+        if (await ExisteNumeroAsync(numero, null, cancellationToken))
         {
             throw new ConflictException($"Ya existe el pedido '{numero}'.");
         }
@@ -45,7 +49,7 @@ public sealed class PedidoService(IPedidoRepository repository) : IPedidoService
             Eliminado = false
         };
 
-        await repository.AgregarAsync(pedido, cancellationToken);
+        context.Pedidos.Add(pedido);
         await GuardarAsync(cancellationToken);
 
         return Mapear(pedido);
@@ -60,7 +64,7 @@ public sealed class PedidoService(IPedidoRepository repository) : IPedidoService
         var numero = Normalizar(request.NumeroPedido);
         Validar(request.Total, numero, request.Cliente, request.Estado);
 
-        if (await repository.ExisteNumeroAsync(numero, id, cancellationToken))
+        if (await ExisteNumeroAsync(numero, id, cancellationToken))
         {
             throw new ConflictException($"Ya existe el pedido '{numero}'.");
         }
@@ -82,14 +86,25 @@ public sealed class PedidoService(IPedidoRepository repository) : IPedidoService
     }
 
     private async Task<Pedido> ObtenerEntidadAsync(int id, CancellationToken cancellationToken) =>
-        await repository.ObtenerPorIdAsync(id, cancellationToken)
+        await context.Pedidos.FirstOrDefaultAsync(x => x.Id == id, cancellationToken)
         ?? throw new NotFoundException($"No se encontró el pedido con id {id}.");
+
+    private Task<bool> ExisteNumeroAsync(
+        string numeroPedido,
+        int? excluirId,
+        CancellationToken cancellationToken) =>
+        context.Pedidos
+            .IgnoreQueryFilters()
+            .AnyAsync(
+                x => x.NumeroPedido == numeroPedido &&
+                     (!excluirId.HasValue || x.Id != excluirId.Value),
+                cancellationToken);
 
     private async Task GuardarAsync(CancellationToken cancellationToken)
     {
         try
         {
-            await repository.GuardarCambiosAsync(cancellationToken);
+            await context.SaveChangesAsync(cancellationToken);
         }
         catch (DbUpdateException exception)
         {

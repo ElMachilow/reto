@@ -22,5 +22,6 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         pedido.Property(x => x.Estado).HasMaxLength(50).IsUnicode(false).IsRequired();
         pedido.Property(x => x.Eliminado).HasDefaultValue(false).IsRequired();
         pedido.HasQueryFilter(x => !x.Eliminado);
+
     }
 }

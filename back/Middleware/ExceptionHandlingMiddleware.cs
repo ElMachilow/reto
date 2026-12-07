@@ -25,6 +25,7 @@ public sealed class ExceptionHandlingMiddleware(
         {
             NotFoundException => (StatusCodes.Status404NotFound, "Recurso no encontrado"),
             ConflictException => (StatusCodes.Status409Conflict, "Conflicto de datos"),
+            UnauthorizedException => (StatusCodes.Status401Unauthorized, "No autorizado"),
             ArgumentException => (StatusCodes.Status400BadRequest, "Solicitud inválida"),
             _ => (StatusCodes.Status500InternalServerError, "Error interno del servidor")
         };
