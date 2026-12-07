@@ -46,6 +46,8 @@ La configuración de desarrollo incluye credenciales de demostración:
 - Correo: `user@email.com`
 - Contraseña: `123456`
 
+**El login actual solo acepta este correo y contraseña.** No hay registro, recuperación de contraseña ni administración de usuarios; las credenciales se comparan con la cuenta de demostración configurada en el back.
+
 No uses estas credenciales en producción. La clave JWT de desarrollo es solo para uso local y debe reemplazarse en cualquier entorno desplegado.
 
 ### 2. Iniciar el front
@@ -82,6 +84,8 @@ Abre la URL que muestra Vite, normalmente `http://localhost:5173`. El proxy de d
 | `DELETE` | `/api/pedidos/{id}` | Anula un pedido mediante borrado lógico (requiere Bearer token). |
 
 Ejemplo de login:
+
+El único usuario de demostración habilitado es `user@email.com` con contraseña `123456` (en desarrollo).
 
 ```json
 {
