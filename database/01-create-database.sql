@@ -16,5 +16,7 @@ CREATE TABLE Pedidos (
     Cliente VARCHAR(150) NOT NULL,
     Fecha DATETIME NOT NULL,
     Total DECIMAL(10,2) NOT NULL,
-    Estado VARCHAR(50) NOT NULL
+    Estado VARCHAR(50) NOT NULL,
+    Eliminado BIT NOT NULL
+        CONSTRAINT DF_Pedidos_Eliminado DEFAULT (0)
 );
