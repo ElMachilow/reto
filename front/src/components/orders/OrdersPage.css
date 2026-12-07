@@ -116,6 +116,7 @@
 .modal-field > span b { color: #e23e50; font-weight: 600; }
 .modal-field input, .modal-field select, .amount-input { width: 100%; height: 38px; min-width: 0; padding: 0 11px; border: 1px solid #dce5f0; border-radius: 7px; outline: 0; color: #263b5b; background: #fff; font: inherit; font-size: 12px; }
 .modal-field input:focus, .modal-field select:focus, .amount-input:focus-within { border-color: #827af2; box-shadow: 0 0 0 3px rgba(81,72,232,.09); }
+.modal-field input[aria-invalid="true"], .amount-input:has(input[aria-invalid="true"]) { border-color: #d84a56; }
 .modal-field input::placeholder { color: #8293ac; }
 .modal-field select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23647791' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; cursor: pointer; }
 .modal-field small { color: #72839f; font-size: 10px; font-weight: 400; line-height: 1.4; }

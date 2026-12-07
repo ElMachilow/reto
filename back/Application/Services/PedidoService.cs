@@ -35,7 +35,7 @@ public sealed class PedidoService(AppDbContext context) : IPedidoService
 
         var pedido = new Pedido
         {
-            NumeroPedido = await GenerarNumeroAsync(cancellationToken),
+            NumeroPedido = await ObtenerSiguienteNumeroAsync(cancellationToken),
             Cliente = request.Cliente.Trim(),
             Fecha = request.Fecha,
             Total = request.Total,
@@ -56,7 +56,7 @@ public sealed class PedidoService(AppDbContext context) : IPedidoService
     {
         var pedido = await ObtenerEntidadAsync(id, cancellationToken);
         var numero = Normalizar(request.NumeroPedido);
-        Validar(request.Total, numero, request.Cliente, request.Estado);
+        Validar(request.Total, request.Cliente, request.Estado);
 
         if (await ExisteNumeroAsync(numero, id, cancellationToken))
         {
@@ -94,21 +94,35 @@ public sealed class PedidoService(AppDbContext context) : IPedidoService
                      (!excluirId.HasValue || x.Id != excluirId.Value),
                 cancellationToken);
 
-    private async Task<string> GenerarNumeroAsync(CancellationToken cancellationToken)
+    private async Task<string> ObtenerSiguienteNumeroAsync(CancellationToken cancellationToken)
     {
-        var numeros = await context.Pedidos
-            .IgnoreQueryFilters()
-            .Where(x => x.NumeroPedido.StartsWith("PED-"))
-            .Select(x => x.NumeroPedido)
-            .ToListAsync(cancellationToken);
+        var connection = context.Database.GetDbConnection();
+        var mustClose = connection.State != System.Data.ConnectionState.Open;
+        if (mustClose)
+        {
+            await context.Database.OpenConnectionAsync(cancellationToken);
+        }
 
-        var siguiente = numeros
-            .Where(numero => numero.Length > 4)
-            .Select(numero => int.TryParse(numero.AsSpan(4), out var valor) ? valor : 0)
-            .DefaultIfEmpty(0)
-            .Max() + 1;
-
-        return $"PED-{siguiente:D3}";
+        try
+        {
+            await using var command = connection.CreateCommand();
+            command.CommandText = "SELECT NEXT VALUE FOR dbo.NumeroPedidoSequence";
+            var value = await command.ExecuteScalarAsync(cancellationToken);
+            return $"PED-{Convert.ToInt64(value):D3}";
+        }
+        catch (Microsoft.Data.SqlClient.SqlException exception) when (exception.Number == 11728)
+        {
+            throw new InvalidOperationException(
+                "No existe la secuencia dbo.NumeroPedidoSequence. Ejecuta el script database/02-setup-pedido-sequence.sql antes de iniciar la API.",
+                exception);
+        }
+        finally
+        {
+            if (mustClose)
+            {
+                await context.Database.CloseConnectionAsync();
+            }
+        }
     }
 
     private async Task GuardarAsync(CancellationToken cancellationToken)

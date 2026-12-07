@@ -7,17 +7,19 @@ import './App.css'
 const OrdersPage = lazy(() => import('./components/orders/OrdersPage.jsx'))
 
 function App() {
-  const [token, setToken] = useState(null)
+  const [token, setToken] = useState(() => sessionStorage.getItem('orderflow.token'))
   const [status, setStatus] = useState('')
 
   async function handleLogin(credentials) {
     setStatus('')
 
     const session = await login(credentials)
+    sessionStorage.setItem('orderflow.token', session.token)
     setToken(session.token)
   }
 
   function handleLogout() {
+    sessionStorage.removeItem('orderflow.token')
     setToken(null)
     setStatus('')
   }
