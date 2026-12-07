@@ -16,7 +16,11 @@ builder.Logging.AddConsole();
 builder.Logging.AddDebug();
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
-    ?? throw new InvalidOperationException("No se configuró ConnectionStrings:DefaultConnection.");
+    ?? throw new InvalidOperationException("Configure ConnectionStrings:DefaultConnection usando secretos de usuario o variables de entorno.");
+if (string.IsNullOrWhiteSpace(connectionString))
+{
+    throw new InvalidOperationException("ConnectionStrings:DefaultConnection no puede estar vacío.");
+}
 var jwtOptions = builder.Configuration
     .GetSection(JwtOptions.SectionName)
     .Get<JwtOptions>()
@@ -24,7 +28,13 @@ var jwtOptions = builder.Configuration
 
 if (string.IsNullOrWhiteSpace(jwtOptions.Key) || jwtOptions.Key.Length < 32)
 {
-    throw new InvalidOperationException("Jwt:Key debe tener al menos 32 caracteres.");
+    throw new InvalidOperationException("Configure Jwt:Key con al menos 32 caracteres mediante secretos de usuario o variables de entorno.");
+}
+
+if (!builder.Environment.IsDevelopment() &&
+    string.Equals(builder.Configuration["DemoUser:Email"], "user@email.com", StringComparison.OrdinalIgnoreCase))
+{
+    throw new InvalidOperationException("La cuenta de demostración debe reemplazarse antes de iniciar el entorno productivo.");
 }
 
 builder.Services.AddControllers();
@@ -90,6 +100,16 @@ builder.Services.AddScoped<IPedidoService, PedidoService>();
 var app = builder.Build();
 
 app.UseMiddleware<ExceptionHandlingMiddleware>();
+
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHsts();
+}
+
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHsts();
+}
 
 if (app.Environment.IsDevelopment())
 {

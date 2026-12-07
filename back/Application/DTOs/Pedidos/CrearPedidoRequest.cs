@@ -4,9 +4,6 @@ namespace Back.Application.DTOs.Pedidos;
 
 public sealed class CrearPedidoRequest
 {
-    [Required, StringLength(50)]
-    public string NumeroPedido { get; init; } = string.Empty;
-
     [Required, StringLength(150)]
     public string Cliente { get; init; } = string.Empty;
 

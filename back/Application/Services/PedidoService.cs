@@ -31,17 +31,11 @@ public sealed class PedidoService(AppDbContext context) : IPedidoService
         CrearPedidoRequest request,
         CancellationToken cancellationToken)
     {
-        var numero = Normalizar(request.NumeroPedido);
-        Validar(request.Total, numero, request.Cliente, request.Estado);
-
-        if (await ExisteNumeroAsync(numero, null, cancellationToken))
-        {
-            throw new ConflictException($"Ya existe el pedido '{numero}'.");
-        }
+        Validar(request.Total, request.Cliente, request.Estado);
 
         var pedido = new Pedido
         {
-            NumeroPedido = numero,
+            NumeroPedido = await GenerarNumeroAsync(cancellationToken),
             Cliente = request.Cliente.Trim(),
             Fecha = request.Fecha,
             Total = request.Total,
@@ -100,6 +94,23 @@ public sealed class PedidoService(AppDbContext context) : IPedidoService
                      (!excluirId.HasValue || x.Id != excluirId.Value),
                 cancellationToken);
 
+    private async Task<string> GenerarNumeroAsync(CancellationToken cancellationToken)
+    {
+        var numeros = await context.Pedidos
+            .IgnoreQueryFilters()
+            .Where(x => x.NumeroPedido.StartsWith("PED-"))
+            .Select(x => x.NumeroPedido)
+            .ToListAsync(cancellationToken);
+
+        var siguiente = numeros
+            .Where(numero => numero.Length > 4)
+            .Select(numero => int.TryParse(numero.AsSpan(4), out var valor) ? valor : 0)
+            .DefaultIfEmpty(0)
+            .Max() + 1;
+
+        return $"PED-{siguiente:D3}";
+    }
+
     private async Task GuardarAsync(CancellationToken cancellationToken)
     {
         try
@@ -114,18 +125,17 @@ public sealed class PedidoService(AppDbContext context) : IPedidoService
         }
     }
 
-    private static void Validar(decimal total, string numero, string cliente, string estado)
+    private static void Validar(decimal total, string cliente, string estado)
     {
         if (total <= 0)
         {
             throw new ArgumentException("El total debe ser mayor que cero.");
         }
 
-        if (string.IsNullOrWhiteSpace(numero) ||
-            string.IsNullOrWhiteSpace(cliente) ||
+        if (string.IsNullOrWhiteSpace(cliente) ||
             string.IsNullOrWhiteSpace(estado))
         {
-            throw new ArgumentException("Número, cliente y estado son obligatorios.");
+            throw new ArgumentException("Cliente y estado son obligatorios.");
         }
     }
 
